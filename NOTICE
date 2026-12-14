@@ -1,0 +1,29 @@
+Rosworldmodel
+Copyright 2026 msd01580158 and contributors
+
+This product is a derivative work of Parvulus:
+  GitHub: https://github.com/aasivas/Parvulus
+  Models: https://huggingface.co/aasivas/Parvulus
+  Copyright 2026 Abdullah Ali Sivas, Peter Cho-Ho Lam, Zirui Zhou, Yong Zhang
+  Licensed under the Apache License, Version 2.0 (see LICENSE)
+
+Upstream citation:
+  Sivas, Abdullah Ali, Peter Cho-Ho Lam, Zirui Zhou, and Yong Zhang.
+  "Parvulus: A 10M-Scale World Action Model for Robot Manipulation."
+  CoRL 2026 Workshop on The Action Gap: Large Generative Models Learn Rich
+  Knowledge, 2026. https://openreview.net/forum?id=VcS0dE1Aoz
+
+Modifications (December 2026):
+  - Renamed the project, source modules, classes and default paths to
+    Rosworldmodel / RWM (e.g. src/models/parvulus.py -> src/models/rwm.py,
+    ParvulusFlowModel -> RwmFlowModel, ParvulusPolicy -> RwmPolicy).
+  - Translated README.md and REPRODUCIBILITY.md into Chinese and replaced the
+    upstream GitHub Pages site under docs/ with Chinese Markdown documentation.
+  - Added the single-trajectory teaching training script examples/train_overfit.py.
+  - Added NOTICE, MODIFICATIONS.md, CHANGELOG.md and pyproject.toml (v0.1.0).
+  See MODIFICATIONS.md for the per-file list of changes.
+
+The Parvulus name and authorship are attributed here to comply with Section 4
+of the Apache License, Version 2.0. This derivative project does not claim any
+trademark rights in "Parvulus" and does not represent endorsement by the
+Parvulus authors.

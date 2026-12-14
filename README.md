@@ -1,193 +1,197 @@
-# Parvulus: A 10M-Scale World Action Model for Robot Manipulation
+# Rosworldmodel（RWM）
 
-[![CoRL 2026 Workshop](https://img.shields.io/badge/CoRL%202026-TAG%20Workshop-darkblue.svg)](https://actiongapworkshop.github.io/)
-[![OpenReview Paper](https://img.shields.io/badge/OpenReview-Paper-darkred.svg)](https://openreview.net/forum?id=VcS0dE1Aoz)
-[![Project Page](https://img.shields.io/badge/Project-Webpage-blue.svg)](https://aasivas.github.io/Parvulus/)
-[![Python 3.10](https://img.shields.io/badge/Python-3.10-green.svg)](https://www.python.org/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+> 一个 **9.9M 参数**的流匹配世界动作模型（World Action Model, WAM），面向双视角连续机器人操作（LIBERO）的**复现、教学与二次开发**。
 
-Official PyTorch implementation and reproduction codebase for **Parvulus**, a compact 10M-parameter Flow Matching World Action Model (WAM) for dual-perspective continuous robotic manipulation on the LIBERO benchmark suite.
-
----
-
-## Highlights
-
-- **9.90M parameters** (19.8 MB in BF16) active at inference time, operating at **$>100\text{ Hz}$** ($<10\text{ ms}$ per 8-step action chunk).
-- Regularized during training by three auxiliary decoders (video flow $\mathcal{L}_{\text{video}}$, denoising self-reconstruction $\mathcal{L}_{\text{self}}$, and motion change $\mathcal{L}_{\text{change}}$) that detach at test time with **0 FLOP overhead**.
-- Up to 8-step open-loop action chunking (`replan_stride=8`) with KV-cached cross-attention.
-- Reaches **90.5% overall success** (362/400) on standard LIBERO-40 ($N=400$ trials), training 100% from scratch without pretraining.
+**English summary**: Rosworldmodel (RWM) is a community fork and derivative of
+[Parvulus](https://github.com/aasivas/Parvulus) (Apache-2.0), a compact 9.9M-parameter
+flow-matching World Action Model for dual-view robot manipulation on LIBERO. This
+`v0.1.0` release keeps the upstream training/evaluation/policy codebase under the
+RWM name and adds Chinese documentation plus a single-trajectory teaching training
+script. Attribution and per-file changes are in [NOTICE](NOTICE) and
+[MODIFICATIONS.md](MODIFICATIONS.md).
 
 ---
 
-## 📦 System Requirements & Pinned Environment
+> **上游归属与商标声明**
+> 本项目派生自 [Parvulus](https://github.com/aasivas/Parvulus)（作者 Abdullah Ali Sivas,
+> Peter Cho-Ho Lam, Zirui Zhou, Yong Zhang；Apache License 2.0）。
+> 完整版权归属与改动声明见 [NOTICE](NOTICE) 与 [MODIFICATIONS.md](MODIFICATIONS.md)。
+> `Parvulus` 为其原作者的项目名称与商标，本项目仅将其用于署名与学术引用，
+> 不以该名称作为自有品牌对外发布。
+
+---
+
+## 特性亮点
+
+- **9.90M 参数**（BF16 下约 19.8MB），推理阶段只启用策略本体，辅助解码器零开销拆离。
+- **双视角输入**：256×256 的 agentview + wrist view（6 通道拼接），4 级卷积视觉层级 + 中间 CVMixer 跨视角融合。
+- **连续动作块流匹配**：4 层 Transformer 动作块解码器（动作块 H=8），支持 8 步开环执行（`replan_stride=8`）与 KV-cache 加速。
+- **三个可拆离辅助解码器**（仅训练时使用）：视频流匹配 $\mathcal{L}_{\text{video}}$、去噪自重建 $\mathcal{L}_{\text{self}}$、帧间变化 $\mathcal{L}_{\text{change}}$。
+- **上游公开指标**（N=400，离散 C=8，LIBERO-40）：**90.5%**（362/400），从零训练、无预训练 VLM/视频骨干。
+- **本项目新增**：中文文档体系、单轨迹四头教学训练脚本 `examples/train_overfit.py`、合规文件（NOTICE / MODIFICATIONS / CHANGELOG / 语义化版本）。
+
+## 环境要求（重要）
 
 > [!IMPORTANT]
-> **CRITICAL REPRODUCIBILITY NOTICE**
-> All LIBERO benchmarks must be run under **Python 3.10.x, MuJoCo 2.3.7, and NumPy 1.26.4**.
-> Upstream MuJoCo 3.0+ rewrote specular shaders and sRGB handling, causing severe visual domain shift that degrades `libero_object` performance from **95% down to 0%**. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for details.
-
-### Quick Setup
+> 评测 LIBERO **必须**使用 **Python 3.10.x、MuJoCo 2.3.7、NumPy 1.26.4**。
+> MuJoCo 3.0+ 的光照着色变化会让 `libero_object` 从 95% 跌到 0%，详见
+> [REPRODUCIBILITY.md](REPRODUCIBILITY.md)。
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/aasivas/Parvulus.git
-cd Parvulus
-
-# 2. Create conda environment
+git clone https://github.com/msd01580158/Rosworldmodel.git
+cd Rosworldmodel
 conda env create -f environment.yml
-conda activate parvulus
-
-# 3. Ensure LIBERO is cloned/installed (expected at ./LIBERO or ../LIBERO)
-git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git
-
-# 4. Verify pinned dependencies
+conda activate rosworldmodel
+git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git   # 放到 ./LIBERO 或 ../LIBERO
 python -c "import mujoco, numpy as np; print('MuJoCo:', mujoco.__version__); print('NumPy:', np.__version__)"
-# Expected: MuJoCo: 2.3.7, NumPy: 1.26.4
+# 预期：MuJoCo: 2.3.7 / NumPy: 1.26.4
 ```
 
----
+> 注：训练脚本 `train.py` 依赖 `torchrun`（随 PyTorch 安装）；不参与 LIBERO 评测时
+> 可先用 `torch>=2.2` + `transformers` 跑 CPU 冒烟验证。
 
-## 🚀 Quickstart: Python API
+## 快速开始
+
+### Python 策略 API
 
 ```python
 import numpy as np
-from policy import ParvulusPolicy
+from policy import RwmPolicy
 
-# 1. Initialize Parvulus policy (discrete 8-step chunk execution)
-policy = ParvulusPolicy.from_pretrained(
-    "checkpoints/parvulus/step_80000.pt",
-    device="cuda",          # Options: 'cuda', 'cpu', 'xpu', or 'auto'
-    replan_stride=8,        # Open-loop chunk stride C=8
-    use_kv_cache=True,      # Fast precomputed cross-attention KV caching (<10ms)
+policy = RwmPolicy.from_pretrained(
+    "checkpoints/rosworldmodel/step_80000.pt",
+    device="cuda",          # 'cuda' / 'cpu' / 'xpu' / 'auto'
+    replan_stride=8,        # 8 步动作块开环执行
+    use_kv_cache=True,      # KV-cache 跨注意力加速（<10ms）
 )
 
-# 2. Reset policy for a new episode
 policy.reset("pick up the black bowl and place it on the plate")
-
-# 3. Closed-loop robot execution loop
-# agent_img, wrist_img are [256, 256, 3] uint8 numpy arrays
 for step in range(500):
-    action = policy.step(agent_img, wrist_img)  # returns [7] float32 action
-    # Execute action: [dx, dy, dz, droll, dpitch, dyaw, gripper]
+    # agent_img / wrist_img: [256, 256, 3] uint8 RGB
+    action = policy.step(agent_img, wrist_img)  # [7] float32: [dx,dy,dz,droll,dpitch,dyaw,gripper]
 ```
 
-### CLI Latency Benchmarking
+### 无数据 CPU 冒烟验证（训练 + 推理全链路）
 
 ```bash
-# Measure hardware chunk inference latency and control frequency (FPS)
-python infer.py --benchmark --checkpoint checkpoints/parvulus/step_80000.pt --num_iters 100
+bash scripts/verify_reproduction_cpu.sh
 ```
 
----
-
-## Training from Scratch
-
-Parvulus trains from scratch on the official LIBERO demonstration corpus (1,693 demonstrations, 333,347 transitions) using a two-cycle Warmup-Stable-Decay (WSD) schedule.
-
-### 1. Download Dataset
+### CLI 延迟基准
 
 ```bash
+python infer.py --benchmark --checkpoint checkpoints/rosworldmodel/step_80000.pt --num_iters 100
+```
+
+更多用法见 [docs/quickstart.md](docs/quickstart.md)。
+
+## 训练
+
+### 全量训练（官方两阶段配方）
+
+需要 LIBERO 数据集与多 GPU（默认配方为 4 GPU、微批 8、梯度累积 4，等效批量 128）。
+
+```bash
+# 1. 下载数据集（LIBERO：1693 条示教 / 333,347 个 transition）
 python -c "from huggingface_hub import snapshot_download; snapshot_download('physical-intelligence/libero', repo_type='dataset', local_dir='data/libero_hf')"
-```
 
-### 2. Stage 1: Warmup-Stable-Decay (0 $\to$ 70,000 Steps)
-
-Trains across 4 GPUs with micro-batch size 8, gradient accumulation 4 (effective batch size 128), and peak learning rate $2 \times 10^{-4}$:
-
-```bash
+# 2. Stage 1：Warmup-Stable-Decay，0 -> 70,000 步
 bash scripts/train_from_scratch.sh
-```
 
-### 3. Stage 2: Deep Cyclical Annealing (70,000 $\to$ 105,000 Steps)
+# 3. Stage 2：深度循环退火，70,000 -> 105,000 步（峰值 checkpoint 通常落在 80,000 步）
+bash scripts/train_extended_wsd.sh checkpoints/rosworldmodel_stage1/step_70000.pt
 
-Resumes from `step_70000.pt`, micro-warms up to $4 \times 10^{-5}$, and deeply anneals to $2 \times 10^{-6}$ with boosted consistency regularization ($\lambda_{\text{consist}} = 0.8$) and Polyak EMA tracking ($\beta = 0.9995$). Peak performance checkpoint landed at **Step 80,000** (`step_80000.pt`) in 2 out of 3 reproduction runs, but can be anywhere between 70,000 to 105,000:
-
-```bash
-bash scripts/train_extended_wsd.sh checkpoints/parvulus_stage1/step_70000.pt
-```
-
-Or run Stage 1, Stage 2, and the 400-trial evaluation end-to-end with one command:
-
-```bash
+# 或一键端到端（Stage 1 + Stage 2 + 400 次试验评测）
 bash scripts/reproduce.sh
 ```
 
-### 4. Fast Dry-Run Verification (No Dataset Required)
-
-To smoke test the entire multi-task training pipeline, loss heads, and optimizer on synthetic batches:
+合成数据快速试跑（无需数据集）：
 
 ```bash
 python train.py --synthetic_data --max_steps 5 --batch_size 2 --grad_accum_steps 1
 ```
 
----
+### 单轨迹教学训练（本项目新增）
 
-## Benchmark Evaluation & Results
-
-### Evaluating Checkpoints on Canonical LIBERO
+`examples/train_overfit.py` 用**单条轨迹**讲清楚四头损失（action / video / self / change）、
+时间切分不重叠的 train/val、以及「视频头误差下限 ≈ 1.0」这一架构现象，适合课堂教学与
+单卡/CPU 验证训练机制（**不是**泛化训练脚本）。详见
+[docs/training.md](docs/training.md#单轨迹教学训练脚本-examplestrain_overfitpy)。
 
 ```bash
-# 1. Fast 120-Trial Multi-Task Validation (40 tasks x 3 seeds)
-python evaluate.py \
-    --checkpoint checkpoints/parvulus/step_80000.pt \
-    --num_trials 3 \
-    --num_workers 4
-
-# 2. Full 400-Trial Multi-Seed Benchmark (40 tasks x 10 seeds)
-python evaluate.py \
-    --checkpoint checkpoints/parvulus/step_80000.pt \
-    --num_trials 10 \
-    --num_workers 4
+python examples/train_overfit.py \
+  --data /path/to/lerobot_dataset \
+  --steps 600 --viz_every 200 --out runs/teach_ego_joint
 ```
 
-### Verified Benchmark Targets ($N=400$ Trials, Discrete $C=8$)
+## 评测与可复现 Benchmark
 
-| Benchmark Suite | Total Tasks | Trials ($N$) | Success Rate |
-| :--- | :---: | :---: | :---: |
-| **`libero_spatial`** | 10 | 100 | **93.0%** (93/100) |
-| **`libero_object`** | 10 | 100 | **96.0%** (96/100) |
-| **`libero_goal`** | 10 | 100 | **93.0%** (93/100) |
-| **`libero_10`** (Long-Horizon) | 10 | 100 | **80.0%** (80/100) |
-| **OVERALL BENCHMARK** | **40** | **400** | **90.5%** (362/400) |
+```bash
+# 快速 120 次试验（4 suites × 10 任务 × 3 seeds）
+python evaluate.py \
+  --checkpoint checkpoints/rosworldmodel/step_80000.pt \
+  --num_trials 3 --num_workers 4
 
----
+# 完整 400 次试验（4 suites × 10 任务 × 10 seeds）
+bash scripts/evaluate_paper_benchmarks.sh checkpoints/rosworldmodel/step_80000.pt 10
+```
 
-## Repository Structure
+环境钉版、上游公布结果表、以及本项目的阶段一 LIBERO 复验记录（24/24）见
+[docs/benchmark.md](docs/benchmark.md)。
+
+> 本仓库**不包含**训练权重文件；`*.pt`、`checkpoints/`、`runs/` 已被 `.gitignore` 忽略。
+
+## 文档索引
+
+| 文档 | 内容 |
+| :--- | :--- |
+| [docs/quickstart.md](docs/quickstart.md) | 快速上手：安装、策略 API、CLI、冒烟 |
+| [docs/training.md](docs/training.md) | 训练指南：官方两阶段配方 + 单轨迹教学脚本与教学要点 |
+| [docs/benchmark.md](docs/benchmark.md) | 评测与复现：环境钉版、命令、结果与阶段一复验记录 |
+| [docs/architecture.md](docs/architecture.md) | 架构说明：双视角编码器、动作块流匹配、辅助解码器、KV cache |
+| [docs/modifications.md](docs/modifications.md) | 改动明细（相对上游） |
+| [REPRODUCIBILITY.md](REPRODUCIBILITY.md) | 环境钉版与 MuJoCo 3.x 回归排查 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本记录 |
+| [NOTICE](NOTICE) / [MODIFICATIONS.md](MODIFICATIONS.md) | 上游归属与 Apache-2.0 改动声明 |
+
+## 仓库结构
 
 ```
-Parvulus/
+Rosworldmodel/
 ├── assets/
-│   ├── action_scale.json               # Action normalization bounds [-1, 1]
-│   └── projected_embeddings_libero_40.json # Pre-cached 256-dim T5 embeddings
-├── docs/                               # Project webpage (GitHub Pages)
+│   ├── action_scale.json                    # 动作归一化边界 [-1, 1]
+│   └── projected_embeddings_libero_40.json  # 预缓存的 256 维 T5 任务嵌入
+├── docs/                                    # 中文文档
+├── examples/
+│   └── train_overfit.py                     # 单轨迹教学训练脚本（新增）
 ├── scripts/
-│   ├── reproduce.sh                    # End-to-end Stage 1 + Stage 2 + 400-trial eval
-│   ├── train_from_scratch.sh           # Stage 1 training launcher (0 -> 70k steps)
-│   ├── train_extended_wsd.sh           # Stage 2 annealing launcher (70k -> 105k steps)
-│   ├── evaluate_paper_benchmarks.sh    # Evaluation suite launcher
-│   └── verify_reproduction_cpu.sh      # Fast CPU dry-run smoke test
+│   ├── reproduce.sh                         # Stage 1 + Stage 2 + 400 次评测
+│   ├── train_from_scratch.sh                # Stage 1 训练入口（0 -> 70k）
+│   ├── train_extended_wsd.sh                # Stage 2 退火入口（70k -> 105k）
+│   ├── evaluate_paper_benchmarks.sh         # 评测套件入口
+│   └── verify_reproduction_cpu.sh           # CPU 冒烟测试
 ├── src/
-│   ├── action_utils.py                 # Normalization and denormalization utilities
-│   ├── augment.py                      # Structured physical corruptions
-│   ├── dataset.py                      # LiberoDualViewChunkDataset & data collator
-│   ├── text_encoder.py                 # Frozen T5-small encoder + projection head
-│   ├── t5_utils.py                     # Base64 embedding serialization / loading
+│   ├── action_utils.py                      # 动作归一化 / 反归一化
+│   ├── augment.py                           # 结构化物理损坏增强
+│   ├── dataset.py                           # LiberoDualViewChunkDataset & collator
+│   ├── text_encoder.py                      # 冻结 T5-small 编码器 + 投影头
+│   ├── t5_utils.py                          # 嵌入的 base64 序列化 / 加载
 │   └── models/
 │       ├── __init__.py
-│       └── parvulus.py                 # ParvulusFlowModel & OptimizedKVCacheModel
-├── evaluate.py                         # Unified benchmark evaluation entrypoint
-├── infer.py                            # Standalone CLI inference & benchmarking
-├── policy.py                           # Clean high-level Python robot control API
-├── train.py                            # Unified training entrypoint
-├── environment.yml                     # Pinned Conda environment
-├── requirements.txt                    # Pinned pip requirements
-├── REPRODUCIBILITY.md                   # Environment & lighting regression guide
-└── README.md                           # Main documentation
+│       └── rwm.py                           # RwmFlowModel & OptimizedKVCacheModel
+├── evaluate.py                              # 统一基准评测入口
+├── infer.py                                 # CLI 推理与延迟基准
+├── policy.py                                # 高层 Python 控制 API（RwmPolicy）
+├── train.py                                 # 统一训练入口
+├── environment.yml / requirements.txt       # 钉版环境
+├── REPRODUCIBILITY.md                       # 环境与光照回归指南
+├── NOTICE / MODIFICATIONS.md / CHANGELOG.md
+└── README.md
 ```
 
----
+## 引用
 
-## Citation
+使用本仓库时请引用上游工作：
 
 ```bibtex
 @inproceedings{sivas2026parvulus,
@@ -198,3 +202,8 @@ Parvulus/
   url={https://openreview.net/forum?id=VcS0dE1Aoz}
 }
 ```
+
+## 许可
+
+[Apache License 2.0](LICENSE)。上游版权归属与修改声明见 [NOTICE](NOTICE) 与
+[MODIFICATIONS.md](MODIFICATIONS.md)。

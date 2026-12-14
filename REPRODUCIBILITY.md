@@ -1,113 +1,118 @@
-# Parvulus Reproducibility & Environment Guide
+# Rosworldmodel 可复现性与环境指南
 
 > [!IMPORTANT]
-> **CRITICAL REPRODUCIBILITY NOTICE**
-> All LIBERO benchmarks and checkpoints in this repository **must be evaluated using Python 3.10.x, MuJoCo 2.3.7, and NumPy 1.26.4.**
-> Evaluating under **MuJoCo 3.0+** or with **NumPy 2.x** triggers an upstream rendering distribution shift that degrades `libero_object` success from **95% down to 0%**.
+> **关键复现声明**
+> 本仓库的所有 LIBERO 评测与权重**必须在 Python 3.10.x、MuJoCo 2.3.7、NumPy 1.26.4 下运行**。
+> 在 **MuJoCo 3.0+** 或 **NumPy 2.x** 下评测会触发上游渲染分布漂移，`libero_object` 成功率会从 **95% 跌到 0%**。
+
+（本文译自上游 Parvulus 的 `REPRODUCIBILITY.md`，技术内容未改动，仅更新项目名与环境名。归属见 [NOTICE](NOTICE)。）
 
 ---
 
-## 1. The MuJoCo 3.x Lighting Regression
+## 1. MuJoCo 3.x 的光照回归问题
 
-On a fresh Linux install (e.g. Ubuntu 24.04 LTS which ships with Python 3.12), running `pip install mujoco`, PyPI automatically installs `mujoco>=3.0.0`. This triggers catastrophic failure:
+在全新的 Linux 环境（例如自带 Python 3.12 的 Ubuntu 24.04）里直接 `pip install mujoco`，PyPI 会自动安装 `mujoco>=3.0.0`，导致灾难性失败：
 
-### A. Specular Pipeline Rewrite
-- **MuJoCo 2.3.7**: Uses classic unnormalized Phong shading. Specular reflections from ambient light disperse broadly across the floor and walls.
-- **MuJoCo 3.0+**: Migrated to energy-conserving normalized Blinn-Phong shading, multiplying specular highlights by:
+### A. 高光着色管线重写
+- **MuJoCo 2.3.7**：使用经典的非归一化 Phong 着色，环境光的高光反射会大范围漫射到地面和墙面。
+- **MuJoCo 3.0+**：迁移到能量守恒的归一化 Blinn-Phong 着色，高光强度要乘以：
   $$\frac{\text{shininess} + 2}{2\pi}$$
-- In `libero_object`, the living room walls and floor are defined with low shininess ($\text{shininess} = 0.1$). This multiplier cuts specular reflection intensity down by **$\approx 66.6\%$** ($\frac{2.1}{2\pi} \approx 0.334$). Wall luminance collapses from $Y \approx 165$ down to $Y \approx 113$.
-- **Failure Mode**: The visual encoder was trained on MuJoCo 2.3.7. To the model, the darkened wall resembles the occluded shadow of the deposit basket. At step 0, the policy closes its gripper on empty air (**"phantom grasp"**) and immediately flies to the basket, completely ignoring the object (**0% success across all 10 tasks**).
+- 在 `libero_object` 中，客厅墙面与地板使用了很低的 shininess（$\text{shininess} = 0.1$），该系数把高光反射强度压低约 **66.6%**（$\frac{2.1}{2\pi} \approx 0.334$），墙面亮度从 $Y \approx 165$ 降到 $Y \approx 113$。
+- **失效模式**：视觉编码器是在 MuJoCo 2.3.7 上训练的。对模型而言变暗的墙面像被遮挡篮子的阴影，于是第 0 步就对着空气闭夹爪（“phantom grasp”），直接飞向篮子而完全忽略物体（**10 个任务全部 0%**）。
 
-### B. Automatic sRGB Decompression
-- MuJoCo 3.0+ introduced automatic sRGB gamma decompression ($I^{2.2}$) for textures containing sRGB chunks, corrupting the dynamic range and packaging colors of grocery objects (`alphabet_soup`, `cream_cheese`, `butter`).
+### B. sRGB 自动解压缩
+- MuJoCo 3.0+ 对含 sRGB chunk 的贴图自动做 sRGB gamma 解压缩（$I^{2.2}$），破坏动态范围与食品包装的颜色（`alphabet_soup`、`cream_cheese`、`butter`）。
 
 ---
 
-## 2. System Prerequisites
+## 2. 系统依赖钉版
 
-| Package | Required Version | Rationale |
+| 包 | 要求版本 | 原因 |
 | :--- | :--- | :--- |
-| **Python** | `3.10.x` | Prebuilt `mujoco==2.3.7` wheels on PyPI only exist for Python $\le 3.10$. |
-| **MuJoCo** | `2.3.7` | Matches the official LIBERO training environment and OpenGL shading pipeline. |
-| **NumPy** | `1.26.4` (`<2.0.0`) | MuJoCo 2.3.7 and Robosuite 1.4.1 C-ABI requires NumPy 1.x. |
-| **Robosuite** | `1.4.1` | Simulation framework for LIBERO manipulation environments. |
-| **PyTorch** | `>=2.0.0` | Compatible with CUDA, XPU, and CPU execution. |
+| **Python** | `3.10.x` | PyPI 上 `mujoco==2.3.7` 的预编译 wheel 只提供到 Python $\le$ 3.10 |
+| **MuJoCo** | `2.3.7` | 与官方 LIBERO 训练环境和 OpenGL 着色管线一致 |
+| **NumPy** | `1.26.4` (`<2.0.0`) | MuJoCo 2.3.7 与 Robosuite 1.4.1 的 C-ABI 需要 NumPy 1.x |
+| **Robosuite** | `1.4.1` | LIBERO 操作任务的仿真框架 |
+| **PyTorch** | `>=2.0.0` | 兼容 CUDA / XPU / CPU 执行 |
 
 ---
 
-## 3. Verified Installation
+## 3. 已验证的安装方式
 
-### Option A: Conda (Recommended)
+### 方案 A：Conda（推荐）
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/aasivas/Parvulus.git
-cd Parvulus
+# 1. 克隆仓库
+git clone https://github.com/msd01580158/Rosworldmodel.git
+cd Rosworldmodel
 
-# 2. Create environment from verified environment.yml
+# 2. 用已验证的 environment.yml 创建环境
 conda env create -f environment.yml
-conda activate parvulus
+conda activate rosworldmodel
 
-# 3. Ensure LIBERO is cloned (expected at ./LIBERO or ../LIBERO)
+# 3. 克隆 LIBERO（期望放在 ./LIBERO 或 ../LIBERO）
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git
 
-# 4. Verify environment
+# 4. 校验环境
 python -c "import mujoco, numpy as np; print('MuJoCo:', mujoco.__version__); print('NumPy:', np.__version__)"
-# Expected:
+# 预期：
 # MuJoCo: 2.3.7
 # NumPy: 1.26.4
 ```
 
-### Option B: Python Virtual Environment (`uv` / `venv`)
+### 方案 B：Python 虚拟环境（`uv` / `venv`）
 
 ```bash
-# 1. Ensure Python 3.10 is installed (via uv or system package manager)
+# 1. 安装 Python 3.10（可用 uv 或系统包管理器）
 uv python install 3.10.14
 uv venv venv310 --python 3.10.14
 source venv310/bin/activate
 
-# 2. Install pinned core dependencies
+# 2. 安装钉版核心依赖
 pip install --upgrade pip
 pip install "numpy==1.26.4" "mujoco==2.3.7" "robosuite==1.4.1" "gym==0.21.0" "bddl==1.0.1"
 
-# 3. Install PyTorch & ML dependencies
-pip install torch torchvision --extra-index-url https://download.pytorch.org/whl/cu124  # or cpu
+# 3. 安装 PyTorch 与 ML 依赖
+pip install torch torchvision --extra-index-url https://download.pytorch.org/whl/cu124  # 或 cpu
 pip install transformers diffusers huggingface_hub opencv-python-headless matplotlib termcolor trimesh pyarrow pillow
 
-# 4. Ensure LIBERO is cloned (expected at ./LIBERO or ../LIBERO)
+# 4. 克隆 LIBERO（期望放在 ./LIBERO 或 ../LIBERO）
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git
 ```
 
 ---
 
-## 4. Benchmark Reproduction Commands
+## 4. 评测复现命令
 
-Evaluations can be run on **either GPU or CPU**. The codebase includes multi-process sharding across 4 workers, defaults `MUJOCO_GL=egl`, and enforces Python 3.10 / MuJoCo 2.3.7 / NumPy 1.26.4 by default (pass `--allow_env_mismatch` only to override):
+评测可在 **GPU 或 CPU** 上运行。代码默认按 4 个 worker 做多进程分片、设置 `MUJOCO_GL=egl`，并默认强制校验 Python 3.10 / MuJoCo 2.3.7 / NumPy 1.26.4（仅在特殊情况下用 `--allow_env_mismatch` 绕过）。
 
-### Full 400-Trial Benchmark (4 Suites x 10 Tasks x 10 Seeds)
+> 本仓库不附带训练好的权重文件。`checkpoints/rosworldmodel/step_80000.pt` 需按下文训练得到
+> （或从上游作者处获取上游 Parvulus 对应权重）。
+
+### 全量 400 次试验（4 suites × 10 任务 × 10 seeds）
 
 ```bash
-# On GPU (e.g. 4 GPUs or 1 GPU with 4 workers)
+# GPU（4 张卡或 1 卡 4 workers）
 python evaluate.py \
-  --checkpoint checkpoints/parvulus/step_80000.pt \
+  --checkpoint checkpoints/rosworldmodel/step_80000.pt \
   --output_dir outputs/eval_400_benchmark \
   --num_trials 10 \
   --num_workers 4
 
-# On CPU (4 parallel CPU workers)
+# CPU（4 个并行 CPU worker）
 python evaluate.py \
-  --checkpoint checkpoints/parvulus/step_80000.pt \
+  --checkpoint checkpoints/rosworldmodel/step_80000.pt \
   --output_dir outputs/eval_400_benchmark_cpu \
   --num_trials 10 \
   --num_workers 4 \
   --device cpu
 ```
 
-### Fast 120-Trial Benchmark (4 Suites x 10 Tasks x 3 Seeds)
+### 快速 120 次试验（4 suites × 10 任务 × 3 seeds）
 
 ```bash
 python evaluate.py \
-  --checkpoint checkpoints/parvulus/step_80000.pt \
+  --checkpoint checkpoints/rosworldmodel/step_80000.pt \
   --output_dir outputs/eval_120_benchmark \
   --num_trials 3 \
   --num_workers 4
@@ -115,27 +120,27 @@ python evaluate.py \
 
 ---
 
-## 5. Verified Benchmark Targets
+## 5. 已验证的基准目标
 
-The table below documents verified performance with discrete chunk execution (`C=8`) under native MuJoCo 2.3.7:
+下表为原生 MuJoCo 2.3.7 下离散动作块执行（`C=8`）的已验证结果（来自上游 Parvulus 公布的 N=400 评测）：
 
-| Suite | Trials ($N$) | Discrete ($C=8$) |
+| Suite | 试验数（$N$） | 离散执行（$C=8$） |
 | :--- | :---: | :---: |
 | **`libero_spatial`** | 100 | **93.0%** (93/100) |
 | **`libero_object`** | 100 | **96.0%** (96/100) |
 | **`libero_goal`** | 100 | **93.0%** (93/100) |
-| **`libero_10`** (Long-Horizon) | 100 | **80.0%** (80/100) |
-| **OVERALL** | **400** | **90.5%** (362/400) |
+| **`libero_10`**（长程） | 100 | **80.0%** (80/100) |
+| **总平均** | **400** | **90.5%** (362/400) |
 
 ---
 
-## 6. Troubleshooting FAQ
+## 6. 故障排查 FAQ
 
-### Q1: Why am I getting 0% on `libero_object`?
-**A**: You are running MuJoCo 3.x. Check `python -c "import mujoco; print(mujoco.__version__)"`. If it outputs `3.x.x`, the policy is experiencing severe specular domain shift. Downgrade to `mujoco==2.3.7` in Python 3.10.
+### Q1：为什么 `libero_object` 成功率为 0%？
+**A**：你在用 MuJoCo 3.x。执行 `python -c "import mujoco; print(mujoco.__version__)"`，如果是 `3.x.x`，策略正遭受严重的高光域漂移。请在 Python 3.10 下降到 `mujoco==2.3.7`。
 
-### Q2: Why does `pip install mujoco==2.3.7` fail with "No matching distribution found"?
-**A**: You are running Python 3.11, 3.12, or 3.13. DeepMind only published prebuilt binary wheels for MuJoCo 2.3.7 for Python $\le 3.10$. Create a Python 3.10 environment (`conda create -n parvulus python=3.10`).
+### Q2：为什么 `pip install mujoco==2.3.7` 报 "No matching distribution found"？
+**A**：你在用 Python 3.11/3.12/3.13。DeepMind 只为 Python $\le$ 3.10 发布了 MuJoCo 2.3.7 的预编译 wheel。请创建 Python 3.10 环境（`conda create -n rosworldmodel python=3.10`）。
 
-### Q3: Why does Python crash with `ValueError: numpy.dtype size changed`?
-**A**: You have NumPy 2.x installed. Downgrade to `numpy==1.26.4`.
+### Q3：为什么 Python 崩溃报 `ValueError: numpy.dtype size changed`？
+**A**：你装了 NumPy 2.x。请降到 `numpy==1.26.4`。
