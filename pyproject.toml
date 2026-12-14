@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rosworldmodel"
+version = "0.1.0"
+description = "Rosworldmodel (RWM): 9.9M-parameter flow-matching world action model for dual-view robot manipulation (derivative of Parvulus, Apache-2.0)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "msd01580158"},
+]
+dependencies = [
+    "torch>=2.2.0",
+    "torchvision",
+    "transformers>=4.30.0",
+    "numpy>=1.24.0,<2.3.0",
+    "Pillow>=9.0.0",
+    "opencv-python-headless",
+    "safetensors>=0.4.0",
+    "huggingface_hub>=0.20.0",
+    "pyarrow",
+]
+
+[project.optional-dependencies]
+eval = [
+    "numpy==1.26.4",
+    "mujoco==2.3.7",
+    "robosuite==1.4.1",
+    "gym==0.21.0",
+    "bddl==1.0.1",
+]
+
+[tool.setuptools]
+py-modules = ["policy", "infer", "evaluate", "train"]
+packages = ["src", "src.models"]
