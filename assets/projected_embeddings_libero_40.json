@@ -2,7 +2,7 @@
   "_metadata": {
     "model_name": "google-t5/t5-small",
     "revision": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4",
-    "checkpoint_source": "checkpoints/parvulus/step_80000.pt",
+    "checkpoint_source": "checkpoints/rosworldmodel/step_80000.pt",
     "mode": "projected",
     "raw_embedding_dim": 512,
     "projected_embedding_dim": 256,
