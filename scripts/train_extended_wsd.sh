@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Parvulus: Stage 2 Extended Cyclical Annealing (70,000 -> 105,000 Steps)
+# Rosworldmodel: Stage 2 Extended Cyclical Annealing (70,000 -> 105,000 Steps)
 # Resumes from Stage 1 (step_70000.pt), micro-warms up to 4e-5, and deeply
 # anneals to 2e-6 with increased consistency regularization (lambda_consist=0.8).
 # Peak performance checkpoint lands at Step 80,000 (step_80000.pt).
@@ -16,9 +16,9 @@ export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
 export TOKENIZERS_PARALLELISM="false"
 
 NUM_GPUS=$(echo "${CUDA_VISIBLE_DEVICES}" | awk -F',' '{print NF}')
-STAGE1_CKPT="${1:-checkpoints/parvulus_stage1/step_70000.pt}"
-OUTPUT_DIR="${2:-checkpoints/parvulus_stage2}"
-LOG_DIR="${3:-runs/parvulus_stage2}"
+STAGE1_CKPT="${1:-checkpoints/rosworldmodel_stage1/step_70000.pt}"
+OUTPUT_DIR="${2:-checkpoints/rosworldmodel_stage2}"
+LOG_DIR="${3:-runs/rosworldmodel_stage2}"
 DATA_DIR="${4:-data/libero_hf}"
 
 if [ ! -f "${STAGE1_CKPT}" ]; then
@@ -28,7 +28,7 @@ if [ ! -f "${STAGE1_CKPT}" ]; then
 fi
 
 echo "================================================================="
-echo "  Launching Parvulus Stage 2 Deep Cyclical Annealing"
+echo "  Launching Rosworldmodel Stage 2 Deep Cyclical Annealing"
 echo "  - Resuming from: ${STAGE1_CKPT}"
 echo "  - Schedule: 70k -> 105k (Warmup to 4e-5, Deep Cosine to 2e-6)"
 echo "  - Regularization: lambda_consist = 0.8"

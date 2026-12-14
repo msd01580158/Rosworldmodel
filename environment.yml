@@ -1,4 +1,4 @@
-name: parvulus
+name: rosworldmodel
 channels:
   - conda-forge
   - defaults

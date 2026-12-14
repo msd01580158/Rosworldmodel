@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI Inference & Latency Benchmarking Entrypoint for Parvulus (discrete, replan_stride=8)."""
+"""CLI Inference & Latency Benchmarking Entrypoint for Rosworldmodel (discrete, replan_stride=8)."""
 
 import argparse
 import sys
@@ -14,7 +14,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 if str(PACKAGE_DIR) not in sys.path:
     sys.path.insert(0, str(PACKAGE_DIR))
 
-from policy import ParvulusPolicy
+from policy import RwmPolicy
 
 
 def load_image_or_synthetic(image_path: str = None, resolution: int = 256) -> np.ndarray:
@@ -25,8 +25,8 @@ def load_image_or_synthetic(image_path: str = None, resolution: int = 256) -> np
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Parvulus CLI Inference & Latency Benchmark")
-    parser.add_argument("--checkpoint", type=str, default="checkpoints/parvulus/step_80000.pt", help="Path to checkpoint (.pt)")
+    parser = argparse.ArgumentParser(description="Rosworldmodel CLI Inference & Latency Benchmark")
+    parser.add_argument("--checkpoint", type=str, default="checkpoints/rosworldmodel/step_80000.pt", help="Path to checkpoint (.pt)")
     parser.add_argument("--instruction", type=str, default="pick up the black bowl and place it on the plate", help="Task instruction")
     parser.add_argument("--image_agent", type=str, default=None, help="Agentview image path (optional)")
     parser.add_argument("--image_wrist", type=str, default=None, help="Wristview image path (optional)")
@@ -40,13 +40,13 @@ def main():
     args = parse_args()
 
     print("=" * 70)
-    print("  PARVULUS WORLD ACTION MODEL - CLI INFERENCE & BENCHMARK")
+    print("  ROSWORLDMODEL WORLD ACTION MODEL - CLI INFERENCE & BENCHMARK")
     print(f"  - Checkpoint: {args.checkpoint}")
     print(f"  - Mode: discrete (Stride C=8)")
     print(f"  - Instruction: '{args.instruction}'")
     print("=" * 70)
 
-    policy = ParvulusPolicy(
+    policy = RwmPolicy(
         checkpoint_path=args.checkpoint or None,
         device=args.device,
         replan_stride=8,

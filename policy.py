@@ -1,4 +1,4 @@
-"""Clean User-Facing Python Inference API for the Parvulus World Action Model.
+"""Clean User-Facing Python Inference API for the Rosworldmodel World Action Model.
 
 Executes discrete 8-step open-loop action chunks (replan_stride=8).
 """
@@ -19,13 +19,13 @@ if str(PACKAGE_DIR) not in sys.path:
     sys.path.insert(0, str(PACKAGE_DIR))
 
 from src.action_utils import DEFAULT_SCALE_PATH, denormalize_action, load_action_scale
-from src.models.parvulus import ParvulusFlowModel, OptimizedKVCacheModel
+from src.models.rwm import RwmFlowModel, OptimizedKVCacheModel
 from src.text_encoder import build_text_encoder
 from src.t5_utils import load_projected_embeddings
 
 
-class ParvulusPolicy:
-    """Parvulus Dual-View Flow Matching Policy Client."""
+class RwmPolicy:
+    """Rosworldmodel Dual-View Flow Matching Policy Client."""
 
     def __init__(
         self,
@@ -39,7 +39,7 @@ class ParvulusPolicy:
         use_kv_cache: bool = True,
         state_dict: Optional[dict] = None,
     ):
-        """Initializes the Parvulus policy.
+        """Initializes the Rosworldmodel policy.
 
         Args:
             checkpoint_path: Path to model weights (.pt).
@@ -72,7 +72,7 @@ class ParvulusPolicy:
         self.action_min = self.action_min.to(self.device)
         self.action_max = self.action_max.to(self.device)
 
-        self.model = ParvulusFlowModel(
+        self.model = RwmFlowModel(
             base_channels=48,
             channel_mults=(1, 2, 2, 4),
             num_res_blocks=1,
@@ -120,9 +120,9 @@ class ParvulusPolicy:
     @classmethod
     def from_pretrained(
         cls,
-        model_name_or_path: str = "checkpoints/parvulus/step_80000.pt",
+        model_name_or_path: str = "checkpoints/rosworldmodel/step_80000.pt",
         **kwargs,
-    ) -> "ParvulusPolicy":
+    ) -> "RwmPolicy":
         """Factory method to load policy from checkpoint path."""
         ckpt_p = Path(model_name_or_path)
         if not ckpt_p.exists():

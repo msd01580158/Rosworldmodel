@@ -1,11 +1,11 @@
-from src.models.parvulus import (
-    ParvulusFlowModel,
-    ParvulusOutput,
+from src.models.rwm import (
+    RwmFlowModel,
+    RwmOutput,
     OptimizedKVCacheModel,
 )
 
 __all__ = [
-    "ParvulusFlowModel",
-    "ParvulusOutput",
+    "RwmFlowModel",
+    "RwmOutput",
     "OptimizedKVCacheModel",
 ]

@@ -1,4 +1,4 @@
-"""Parvulus: A 10M-Scale World Action Model for Robot Manipulation.
+"""Rosworldmodel: A 10M-Scale World Action Model for Robot Manipulation.
 
 Architecture:
 - High-Resolution (256x256) Dual-POV Convolutional Hierarchy (agentview + wristview)
@@ -20,7 +20,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-class ParvulusOutput(NamedTuple):
+class RwmOutput(NamedTuple):
     action_flow: Optional[torch.Tensor] = None
     video_flow: Optional[torch.Tensor] = None
     self_recon: Optional[torch.Tensor] = None
@@ -314,8 +314,8 @@ class MultiScaleUNetDecoder(nn.Module):
         return self.out_conv(h)
 
 
-class ParvulusFlowModel(nn.Module):
-    """Parvulus Unified World Action Model:
+class RwmFlowModel(nn.Module):
+    """Rosworldmodel Unified World Action Model:
     - 4-Stage Dual-View Vision Encoder with CVMixer (4.90M params)
     - 4-Layer Continuous Action Chunk Transformer Decoder (5.01M params)
     - Total Standalone Policy: 9.90M Parameters (sub-10ms detached inference)
@@ -394,7 +394,7 @@ class ParvulusFlowModel(nn.Module):
         compute_video: bool = True,
         compute_self_recon: bool = True,
         compute_change: bool = True,
-    ) -> ParvulusOutput:
+    ) -> RwmOutput:
         if text_emb is None:
             if self.text_encoder is None:
                 raise ValueError("Model requires text_encoder when text_emb is not provided.")
@@ -425,7 +425,7 @@ class ParvulusFlowModel(nn.Module):
         if compute_change and self.change_decoder is not None:
             change_pred = self.change_decoder(skips_prim, t_emb_prim)
 
-        return ParvulusOutput(
+        return RwmOutput(
             action_flow=action_flow,
             video_flow=video_flow,
             self_recon=self_recon,
@@ -510,7 +510,7 @@ class OptimizedKVCacheDecoderLayer(nn.Module):
 class OptimizedKVCacheModel(nn.Module):
     """Accelerated runtime model executing KV-cached cross-attention for sub-10ms chunk inference."""
 
-    def __init__(self, model: ParvulusFlowModel, num_ode_steps: int = 10):
+    def __init__(self, model: RwmFlowModel, num_ode_steps: int = 10):
         super().__init__()
         self.encoder = model.encoder
         self.action_t_mlp = model.action_t_mlp

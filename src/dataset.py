@@ -1,4 +1,4 @@
-"""Datasets for Parvulus dual-view action chunking and flow matching training.
+"""Datasets for Rosworldmodel dual-view action chunking and flow matching training.
 """
 
 import json
@@ -50,7 +50,7 @@ class OrderedDictCache:
 
 
 class LiberoDualViewChunkDataset(Dataset):
-    """Dataset for Parvulus multi-task flow matching:
+    """Dataset for Rosworldmodel multi-task flow matching:
     - 256x256 RGB agentview + wristview (6-channel stacked obs)
     - 8-step contiguous normalized action chunk (H=8, 7-dim per step -> [8, 7])
     - Consecutive observation at t+1 for video flow prediction

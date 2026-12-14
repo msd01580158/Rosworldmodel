@@ -1,4 +1,4 @@
-"""Text encoder module for language conditioning in Parvulus.
+"""Text encoder module for language conditioning in Rosworldmodel.
 
 Uses a frozen T5-small encoder tower with mean pooling and a trainable 2-layer MLP
 projection head (512 -> 256).

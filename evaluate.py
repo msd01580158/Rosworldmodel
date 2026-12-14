@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified Benchmark Evaluator for Parvulus World Action Model on LIBERO.
+"""Unified Benchmark Evaluator for Rosworldmodel World Action Model on LIBERO.
 
 Evaluates discrete 8-step open-loop action chunks (replan_stride=8) with
 multi-process worker sharding across GPUs or CPU cores, and validates the
@@ -30,7 +30,7 @@ for cand in [PACKAGE_DIR / "LIBERO", PACKAGE_DIR.parent / "LIBERO"]:
     if cand.exists() and str(cand) not in sys.path:
         sys.path.insert(0, str(cand))
 
-from policy import ParvulusPolicy
+from policy import RwmPolicy
 
 try:
     from libero.libero import benchmark, get_libero_path
@@ -95,8 +95,8 @@ def validate_environment(strict: bool = True):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Evaluate Parvulus World Action Model on LIBERO")
-    parser.add_argument("--checkpoint", type=str, default="checkpoints/parvulus/step_80000.pt", help="Path to checkpoint")
+    parser = argparse.ArgumentParser(description="Evaluate Rosworldmodel World Action Model on LIBERO")
+    parser.add_argument("--checkpoint", type=str, default="checkpoints/rosworldmodel/step_80000.pt", help="Path to checkpoint")
     parser.add_argument("--suites", type=str, default="all", help="Suites: 'all' or comma-separated names")
     parser.add_argument("--task_id", type=int, default=None, help="Optional single task ID to evaluate per suite")
     parser.add_argument("--num_trials", type=int, default=3, help="Trials per task (3 -> 120 trials, 10 -> 400 trials)")
@@ -127,7 +127,7 @@ def run_worker_shard(args):
         threads_per_worker = max(1, (os.cpu_count() or 8) // max(1, args.num_workers))
         torch.set_num_threads(threads_per_worker)
 
-    policy = ParvulusPolicy(
+    policy = RwmPolicy(
         checkpoint_path=args.checkpoint,
         device=device_str,
         replan_stride=8,
@@ -246,7 +246,7 @@ def main():
     num_workers = args.num_workers
 
     print("=" * 75)
-    print(f"  LAUNCHING PARVULUS BENCHMARK EVALUATOR")
+    print(f"  LAUNCHING ROSWORLDMODEL BENCHMARK EVALUATOR")
     print(f"  - Checkpoint: {args.checkpoint}")
     print(f"  - Mode: discrete (Stride C=8)")
     print(f"  - Suites: {args.suites}")

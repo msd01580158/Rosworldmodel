@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Parvulus: Fast Local Verification & Smoke Test
+# Rosworldmodel: Fast Local Verification & Smoke Test
 # Tests training loop from scratch (synthetic) and model forward inference on CPU.
 # ==============================================================================
 set -e
@@ -20,18 +20,18 @@ python train.py \
     --grad_accum_steps 1 \
     --log_interval 1 \
     --save_interval 5 \
-    --output_dir /tmp/parvulus_verify_ckpt \
-    --log_dir /tmp/parvulus_verify_log
+    --output_dir /tmp/rwm_verify_ckpt \
+    --log_dir /tmp/rwm_verify_log
 
 echo ""
 echo "================================================================="
 echo "  Step 2: Testing CLI Inference & Policy Execution"
 echo "================================================================="
 python infer.py \
-    --checkpoint /tmp/parvulus_verify_ckpt/final.pt \
+    --checkpoint /tmp/rwm_verify_ckpt/final.pt \
     --instruction "pick up the black bowl and place it on the plate"
 
 echo ""
 echo "================================================================="
-echo "  [SUCCESS] All Parvulus core pipelines verified end-to-end!"
+echo "  [SUCCESS] All Rosworldmodel core pipelines verified end-to-end!"
 echo "================================================================="

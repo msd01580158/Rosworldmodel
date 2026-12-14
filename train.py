@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified Training Script for Parvulus World Action Model:
+"""Unified Training Script for Rosworldmodel World Action Model:
 - Dual-View 256x256 Convolutional Hierarchy + Intermediate Cross-View Fusion (CVMixer)
 - 4-Layer Continuous Action Chunk Flow Matching Decoder (H=8, C=4)
 - Detachable Auxiliary Decoders (Video, Denoising Self-Reconstruction, Motion Change)
@@ -38,15 +38,15 @@ from src.dataset import (
     SyntheticLiberoDataset,
     collate_dual_view_chunk,
 )
-from src.models.parvulus import ParvulusFlowModel
+from src.models.rwm import RwmFlowModel
 from src.text_encoder import build_text_encoder
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Train Parvulus World Action Model")
+    parser = argparse.ArgumentParser(description="Train Rosworldmodel World Action Model")
     parser.add_argument("--data_dir", type=str, default="data/libero_hf", help="Path to LIBERO dataset")
-    parser.add_argument("--output_dir", type=str, default="checkpoints/parvulus", help="Output directory for checkpoints")
-    parser.add_argument("--log_dir", type=str, default="runs/parvulus", help="TensorBoard log directory")
+    parser.add_argument("--output_dir", type=str, default="checkpoints/rosworldmodel", help="Output directory for checkpoints")
+    parser.add_argument("--log_dir", type=str, default="runs/rosworldmodel", help="TensorBoard log directory")
     parser.add_argument("--batch_size", type=int, default=8, help="Per-GPU micro-batch size")
     parser.add_argument("--grad_accum_steps", type=int, default=4, help="Gradient accumulation steps")
     parser.add_argument("--lr", type=float, default=2e-4, help="Peak learning rate")
@@ -167,7 +167,7 @@ def main():
     effective_batch_size = args.batch_size * args.grad_accum_steps * world_size
     if rank == 0:
         print("=" * 70)
-        print("  PARVULUS 10M-SCALE WORLD ACTION MODEL TRAINING")
+        print("  ROSWORLDMODEL 10M-SCALE WORLD ACTION MODEL TRAINING")
         print(f"  - Device: {device} | Distributed: {is_distributed} (World Size: {world_size})")
         print(f"  - Micro-Batch: {args.batch_size} | Accum Steps: {args.grad_accum_steps} | Effective Batch: {effective_batch_size}")
         print(f"  - Max Steps: {args.max_steps} | LR: {args.lr:.2e} -> Min LR: {args.min_lr:.2e}")
@@ -210,7 +210,7 @@ def main():
         param.requires_grad = False
     text_encoder.eval()
 
-    model = ParvulusFlowModel(
+    model = RwmFlowModel(
         base_channels=48,
         channel_mults=(1, 2, 2, 4),
         num_res_blocks=1,

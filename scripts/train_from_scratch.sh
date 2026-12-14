@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Parvulus: Stage 1 Training from Scratch (0 -> 70,000 Steps)
+# Rosworldmodel: Stage 1 Training from Scratch (0 -> 70,000 Steps)
 # Architecture:
 #   - Dual-View 256x256 Image Backbone + Intermediate CVMixer Cross-View Fusion
 #   - 4-Layer Continuous Action Chunk Flow Matching Decoder (H=8, C=4)
@@ -19,12 +19,12 @@ export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
 export TOKENIZERS_PARALLELISM="false"
 
 NUM_GPUS=$(echo "${CUDA_VISIBLE_DEVICES}" | awk -F',' '{print NF}')
-OUTPUT_DIR="${1:-checkpoints/parvulus_stage1}"
-LOG_DIR="${2:-runs/parvulus_stage1}"
+OUTPUT_DIR="${1:-checkpoints/rosworldmodel_stage1}"
+LOG_DIR="${2:-runs/rosworldmodel_stage1}"
 DATA_DIR="${3:-data/libero_hf}"
 
 echo "================================================================="
-echo "  Launching Parvulus Stage 1 Training from Scratch"
+echo "  Launching Rosworldmodel Stage 1 Training from Scratch"
 echo "  - GPUs: ${NUM_GPUS} (${CUDA_VISIBLE_DEVICES})"
 echo "  - Dataset: ${DATA_DIR}"
 echo "  - Checkpoints: ${OUTPUT_DIR}"
