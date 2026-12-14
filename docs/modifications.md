@@ -16,7 +16,7 @@ Rosworldmodel v0.1.0 相对上游 Parvulus（commit `f4aaeca`）的改动。归�
 
 涉及文件：`train.py`、`policy.py`、`infer.py`、`evaluate.py`、`src/__init__.py`、
 `src/models/__init__.py`、`src/models/rwm.py`、`src/dataset.py`、`src/text_encoder.py`、
-`scripts/*.sh`、`environment.yml`。
+`scripts/*.sh`、`environment.yml`，以及 `assets/projected_embeddings_libero_40.json` 内的 `checkpoint_source` 元数据路径。
 
 ## 2. 文档重写 / 新增
 
@@ -40,6 +40,6 @@ Rosworldmodel v0.1.0 相对上游 Parvulus（commit `f4aaeca`）的改动。归�
 ## 5. 未改动
 
 - `LICENSE`（Apache License 2.0 原文）
-- `assets/` 下的动作尺度与预缓存 T5 嵌入
+- `assets/action_scale.json` 动作尺度
 - `requirements.txt`
 - `src/action_utils.py`、`src/augment.py`、`src/t5_utils.py`

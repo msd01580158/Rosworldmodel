@@ -26,6 +26,7 @@
 | `scripts/evaluate_paper_benchmarks.sh` | 注释、默认权重路径、日志文案 |
 | `scripts/verify_reproduction_cpu.sh` | 注释、临时目录 `/tmp/rwm_verify_*`、日志文案 |
 | `environment.yml` | conda 环境名 `parvulus` → `rosworldmodel` |
+| `assets/projected_embeddings_libero_40.json` | `_metadata.checkpoint_source` 路径改为 `checkpoints/rosworldmodel/step_80000.pt`（仅元数据） |
 
 ## 重写 / Rewritten
 
@@ -60,6 +61,6 @@
 ## 保持不变 / Unchanged
 
 - `LICENSE`（Apache License 2.0 原文）
-- `assets/action_scale.json`、`assets/projected_embeddings_libero_40.json`
+- `assets/action_scale.json`
 - `requirements.txt`
 - `src/action_utils.py`、`src/augment.py`、`src/t5_utils.py`
